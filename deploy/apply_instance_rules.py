@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""实例级 L2 规则装配：公共规则 + 实例回答契约 → agent_prompts(rule/general)。
+
+背景
+----
+运行期 L2 只认 `agent_prompts` 中唯一一条 `prompt_type='rule' AND domain='general'`
+（受唯一索引 idx_ap_rule_general 约束）。核心仓的 `global_rule.md` 是公共部分，
+实例专属部分放在本仓 `<实例目录>/answer-contract.md`。本脚本负责把两者拼接后
+写入那一行，使实例文字不必写进核心仓。
+
+拼接顺序：公共在前，实例在后（实例可覆盖公共的表述）。
+
+实例目录名（2026-11-30 重组后）：
+  tarka.cn   塔卡投研官网（VR_EDITION=tarka / official 档）
+  desktop    塔卡投研桌面（VR_EDITION=finance-desktop）
+
+用法
+----
+  python deploy/apply_instance_rules.py --instance tarka.cn
+  python deploy/apply_instance_rules.py --instance desktop
+  python deploy/apply_instance_rules.py --instance desktop --dry-run
+  python deploy/apply_instance_rules.py --instance desktop --no-db
+
+环境变量（与 deploy/scripts/render_agents_md.py 同口径）：
+  PG_HOST PG_PORT PG_DB PG_USER PG_PASSWORD
+  VR_CORE_REPO   核心仓根目录，默认 D:/Sites/VeroRun（可用 --core 覆盖）
+
+退出码：0 成功；2 输入缺失；3 拼接为空；4 数据库失败。
+"""
+import argparse
+import os
+import sys
+
+SPEC_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SEP = '\n\n---\n\n'
+PUBLIC_RULES = os.path.join('agent_matrix', 'prompts', 'global_rule.md')
+INSTANCE_RULES = 'answer-contract.md'
+
+
+def build(core_root, instance):
+    """返回 (拼接内容, 公共段长度, 实例段长度)；输入缺失返回 (None, 0, 0)。"""
+    pub_path = os.path.join(core_root, PUBLIC_RULES)
+    ins_path = os.path.join(SPEC_ROOT, instance, INSTANCE_RULES)
+    missing = [p for p in (pub_path, ins_path) if not os.path.isfile(p)]
+    if missing:
+        for p in missing:
+            print('[apply] missing: %s' % p, file=sys.stderr)
+        return None, 0, 0
+    with open(pub_path, encoding='utf-8') as f:
+        pub = f.read().strip()
+    with open(ins_path, encoding='utf-8') as f:
+        ins = f.read().strip()
+    if not pub and not ins:
+        print('[apply] both parts empty, refuse to write', file=sys.stderr)
+        return None, 0, 0
+    return SEP.join(p for p in (pub, ins) if p) + '\n', len(pub), len(ins)
+
+
+def connect():
+    import psycopg2
+    return psycopg2.connect(
+        host=os.environ.get('PG_HOST', '127.0.0.1'),
+        port=os.environ.get('PG_PORT', '5432'),
+        dbname=os.environ.get('PG_DB', 'appdb'),
+        user=os.environ.get('PG_USER', 'app'),
+        password=os.environ.get('PG_PASSWORD', ''),
+        connect_timeout=10,
+    )
+
+
+def sync_db(content, instance, backup_dir=None):
+    try:
+        conn = connect()
+    except Exception as exc:
+        print('[apply] DB connect failed: %s' % exc, file=sys.stderr)
+        return 4
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id, content FROM agent_prompts "
+                        "WHERE prompt_type='rule' AND domain='general' "
+                        "ORDER BY version DESC, id DESC LIMIT 1")
+            row = cur.fetchone()
+            if row:
+                old_id, old = row
+                if (old or '') == content:
+                    print('[apply] unchanged: agent_prompts id=%s' % old_id)
+                    return 0
+                if backup_dir:
+                    os.makedirs(backup_dir, exist_ok=True)
+                    path = os.path.join(backup_dir, 'rule-general-before-%s.txt' % instance)
+                    with open(path, 'w', encoding='utf-8') as f:
+                        f.write(old or '')
+                    print('[apply] backup: %s (%d chars)' % (path, len(old or '')))
+                cur.execute("UPDATE agent_prompts SET content=%s, updated_at=NOW() WHERE id=%s",
+                            (content, old_id))
+                print('[apply] updated: agent_prompts id=%s (%d chars)' % (old_id, len(content)))
+            else:
+                cur.execute("INSERT INTO agent_prompts "
+                            "(name, slug, version, content, prompt_type, domain, priority, is_active) "
+                            "VALUES ('Global Rule', 'global-rule', 1, %s, 'rule', 'general', 100, TRUE)",
+                            (content,))
+                print('[apply] inserted: rule/general (%d chars)' % len(content))
+        conn.commit()
+        return 0
+    except Exception as exc:
+        conn.rollback()
+        print('[apply] DB sync failed: %s' % exc, file=sys.stderr)
+        return 4
+    finally:
+        conn.close()
+
+
+def audit_role_pointers():
+    """只读巡检：system_prompt 应为 prompts/*.md 路径，正文误存会让角色跑错基座。"""
+    try:
+        conn = connect()
+    except Exception:
+        return
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT slug, length(COALESCE(system_prompt,'')), "
+                        "left(COALESCE(system_prompt,''), 40) FROM agent_matrix "
+                        "WHERE is_active=1 ORDER BY slug")
+            rows = cur.fetchall()
+    except Exception as exc:
+        print('[apply] audit skipped: %s' % exc, file=sys.stderr)
+        return
+    finally:
+        conn.close()
+    bad = [(s, n) for s, n, v in rows
+           if v and not v.startswith('prompts/') and ('\n' in v or n > 400)]
+    empty = [s for s, n, v in rows if not v]
+    print('[apply] roles=%d  body-instead-of-path=%d  empty=%d'
+          % (len(rows), len(bad), len(empty)))
+    for slug, n in bad:
+        print('  !! %-16s system_prompt 存的是正文（%d 字符），应为 prompts/*.md 路径' % (slug, n))
+    for slug in empty:
+        print('  -- %-16s system_prompt 为空，该角色无基座提示' % slug)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--instance', required=True, help='实例目录名：tarka.cn / desktop')
+    ap.add_argument('--core', default=os.environ.get('VR_CORE_REPO', r'D:/Sites/VeroRun'))
+    ap.add_argument('--dry-run', action='store_true', help='只拼接并打印摘要，不写库')
+    ap.add_argument('--no-db', action='store_true', help='不写库，也不巡检')
+    ap.add_argument('--no-audit', action='store_true', help='写库但不巡检角色指针')
+    args = ap.parse_args()
+
+    instance = args.instance.strip().strip('/\\')
+    if not os.path.isdir(os.path.join(SPEC_ROOT, instance)):
+        print('[apply] unknown instance: %s' % instance, file=sys.stderr)
+        return 2
+
+    content, pub_len, ins_len = build(args.core, instance)
+    if content is None:
+        return 2
+    if not content.strip():
+        return 3
+
+    print('[apply] instance=%s  public=%d chars  instance=%d chars  total=%d chars'
+          % (instance, pub_len, ins_len, len(content)))
+    if args.dry_run or args.no_db:
+        print('[apply] dry-run: 未写库')
+        return 0
+
+    rc = sync_db(content, instance, backup_dir=os.path.join(SPEC_ROOT, 'deploy', 'backup'))
+    if rc == 0 and not args.no_audit:
+        audit_role_pointers()
+    return rc
+
+
+if __name__ == '__main__':
+    sys.exit(main())

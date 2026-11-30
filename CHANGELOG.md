@@ -2,6 +2,16 @@
 
 > 3.3.0 起目录重排：本文件历史条目中的旧文件名为当时真实路径，不再对应现在的文件。对照关系见 3.3.0 条目。
 
+## 3.5.0 — 2026-11-30
+
+- **回答契约迁入实例目录，接入运行时 L2。** `tarka.cn/answer-contract.md`（AQ-01..15）与 `desktop/answer-contract.md`（AN-01..16）不再依赖核心仓 `global_rule.md`，实例文字留在本仓。
+- 新增 `deploy/apply_instance_rules.py`：拼接「公共 `global_rule.md` + 实例 `answer-contract.md`」写入 `agent_prompts` 唯一的 `rule/general` 行；幂等、改前备份、支持 `--dry-run` / `--no-db`，并只读巡检角色 `system_prompt` 是否为「正文误存成路径」。
+- 新增两份 `_manifest.yaml`（`tarka.cn/`、`desktop/`）：机器加载清单，按 3.3.0 的目录结构登记 runtime_chain、条款前缀、门禁与标记词。清单不参与运行时注入，只作装配与核对依据。
+- `tarka.cn/` 的清单按 README §2 阅读顺序重排，条款前缀以 `00-全局硬边界.md`（HB-01..13）与 `12-安全与隐私同意.md`（PRIV / SEC / IP）为准；`AGENT_REGISTRY.md` 已废止，角色清单以生产库 14 个 active 为准。
+- `desktop/` 的角色契约按 3.3.0 的小写文件名登记（`agents/ATHENA.md`、`agents/ops.md`、`agents/rs_*.md`），并补登 `BASELINE.md`（DR-01..07）。
+- README 修正接入状态：此前写「本仓库内容未接入任何运行时」，实际 `tarka.cn/answer-contract.md` 已通过上述脚本进入 tarka.cn 生产库 L2（合计 4573 字符），服务器 `.env` 的 `VR_INSTANCE_RULES` 指向该文件。
+- 装配实测：`tarka.cn` 3470 + 1095 = 4573 字符，`desktop` 3470 + 1639 = 5117 字符；`node tarka.cn/scripts/verify-specs.mjs` 8/8 通过。
+
 ## 3.4.0 — 2026-11-29
 
 - **新增 M8 禁用话术门禁**：`scripts/verify-specs.mjs` 增加 `BANNED` 数组，对外宣传语出现在任何 `.md` 即校验失败（`BANNED_PHRASE`）。首条为首页标语，已做反向测试确认可拦截。

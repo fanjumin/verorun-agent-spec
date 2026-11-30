@@ -1,0 +1,126 @@
+# 机器加载清单。非人读文档：运行时按此顺序装配，不做叙述性说明。
+# 2026-11-30 重组后落位：目录名 desktop/（原 塔卡投研桌面/），角色契约改为小写文件名。
+instance: tarka-desktop
+edition: finance-desktop
+context: desktop
+
+scope:
+  allow:
+    - 单用户本机投研
+    - 研究规划 / 采集 / 审计 / 分析 / 估值 / 风险 / 组合 / 合规
+    - 本机记忆与偏好
+    - 移动端只读消费
+  deny:
+    - 多租户
+    - 网站账号体系
+    - 桌面端对外监听
+    - 交易下单
+    - 跨实例记忆同步
+
+runtime_chain:
+  - layer: L1
+    path: agent_matrix/kernel.AGENTS.md
+    required: true
+    clauses: NT-01..NT-12
+  - layer: L2
+    path: agent_matrix/editions/finance-desktop.AGENTS.md
+    required: true
+  - layer: default
+    path: agent_matrix/AGENTS.default.md
+    required: true
+  - layer: roles
+    path: agent_matrix/roles/finance-desktop/*.yaml
+    required: true
+  - layer: prompts
+    path: agent_matrix/prompts/*
+    required: true
+  - layer: user
+    path: USER.md
+    required: true
+  - layer: soul
+    path: SOUL.md
+    required: true
+  - layer: tone
+    path: TONE.md
+    required: true
+  - layer: tools
+    path: TOOLS.md
+    required: true
+  - layer: memory
+    path: MEMORY.md
+    required: true
+  - layer: onboarding
+    path: ONBOARDING.md
+    required: true
+  - layer: project
+    path: PROJECT.md
+    required: true
+  - layer: baseline
+    path: BASELINE.md
+    required: false
+    clauses: DR-01..DR-07
+    note: 仓库基线与职能审计结论，不参与运行时注入，供变更时核对
+  - layer: answer_contract
+    path: answer-contract.md
+    required: true
+    inject: L2
+    merge_with: agent_matrix/prompts/global_rule.md
+    applier: deploy/apply_instance_rules.py
+
+clause_prefixes:
+  AN: answer-contract.md
+  AR: PROJECT.md#1
+  KS: PROJECT.md#2
+  MB: PROJECT.md#3
+  FIN: PROJECT.md#4
+  ST: PROJECT.md#5
+  AC: PROJECT.md#6
+  CF: PROJECT.md#7
+  ID: PROJECT.md#8
+  DR: BASELINE.md
+  OP: operations/RUNBOOK.md
+
+roles:
+  registry: AGENT_REGISTRY.md
+  pool: agent_matrix/roles/finance-desktop/*
+  pool_size: 8
+  master: athena
+  display_name: 金牛
+  charters:
+    athena: agents/ATHENA.md
+    ops: agents/ops.md
+    rs_planner: agents/rs_planner.md
+    rs_fundamental: agents/rs_fundamental.md
+    rs_quant: agents/rs_quant.md
+    rs_risk: agents/rs_risk.md
+    rs_pm: agents/rs_pm.md
+    rs_compliance: agents/rs_compliance.md
+
+contracts:
+  domain: contracts/CONTRACT.md
+  research_flow: contracts/RESEARCH_FLOW.md
+  dag: plan -> collect -> audit -> [analysis, valuation] -> risk -> pm -> compliance
+  entries: [discuss, research/report, research/pipeline]
+
+gates:
+  quality: quality/QUALITY_GATES.md
+  evals: quality/EVALS.md
+  evidence: contracts/RESEARCH_FLOW.md
+  compliance: agents/rs_compliance.md
+  ops: operations/RUNBOOK.md
+  human_only: [deploy, rollback, release, keystore]
+
+data_classes:
+  research_evidence: 证据与原始记录
+  user_memory: 偏好与称呼
+  business_records: 自选 / 提醒 / 工作流 / 审批
+  audit_log: 任务与合规留痕
+  rule: 四类不得混成一段长期提示词
+
+markers:
+  partial: 部分完成，必须与 success 同时返回
+  missing: 缺失项清单
+  as_of: 所有价格 / 估值 / 财务 / 资金流输出的时点
+  source: 数据来源
+  method: 计算方法
+  terminal_states: [success, partial, failed, blocked]

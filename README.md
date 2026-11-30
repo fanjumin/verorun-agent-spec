@@ -34,4 +34,20 @@ verorun-agent/
 - `verorun-workplace`：桌面壳，本仓库不修改。
 - 本仓库是项目层补充，不覆盖上位安全规则，不新造 edition。
 
-**当前状态：本仓库内容未接入任何运行时。** 服务器、数据库、桌面安装包均未包含这里的任何文件，接入路径见 `tarka.cn/GOVERNANCE.md`。
+## 与运行时的接入点
+
+本仓库的约规**不参与**内核四层装配，唯一例外是每个实例目录下的 `answer-contract.md`：
+
+```
+公共 agent_matrix/prompts/global_rule.md  +  <实例>/answer-contract.md
+        ↓  deploy/apply_instance_rules.py
+agent_prompts 中唯一的 rule/general 行（L2，追加到每个角色）
+```
+
+- `tarka.cn/answer-contract.md`（AQ-01..15）已接入 tarka.cn 生产库，L2 合计 4573 字符。
+- `desktop/answer-contract.md`（AN-01..16）未接入，桌面端按本地装配。
+- 服务器 `.env` 的 `VR_INSTANCE_RULES` 指向 `tarka.cn/answer-contract.md`，`seed_prompts.py`
+  在重写 L2 时会自动拼接，因此 admin 重启不会冲掉实例段。
+
+其余文件（含各实例的 `_manifest.yaml`）是装配说明与核对依据，不直接注入运行时。
+接入与治理路径见 `tarka.cn/GOVERNANCE.md`。

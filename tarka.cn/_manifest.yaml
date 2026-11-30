@@ -1,0 +1,111 @@
+# 机器加载清单。非人读文档：运行时按此顺序装配，不做叙述性说明。
+# 2026-11-30 重组后落位：目录名 tarka.cn/（原 塔卡投研官网/）。
+instance: tarka-site
+edition: official
+context: site
+
+scope:
+  allow:
+    - 订阅授权事实展示
+    - 客服分流与表单收集
+    - 行业资讯来源与审核
+    - 安全与隐私同意
+  deny:
+    - 投资建议
+    - 账户 / 交易 / 持仓 / 订单 / 支付 / 发票
+    - 价格与套餐定义
+    - 客户 PII
+    - 收益承诺与业绩数据
+
+# 阅读顺序与 tarka.cn/README.md §2 一致：先事实册，再治理，再硬边界，
+# 然后分业务、分技术面，最后读门禁。
+runtime_chain:
+  - layer: L1
+    path: agent_matrix/kernel.AGENTS.md
+    required: true
+    clauses: NT-01..NT-12
+  - layer: L2
+    path: agent_matrix/editions/official.AGENTS.md
+    required: false
+    status: absent
+    note: official 档无 L2 文件，render_agents_md 走 kernel-only 并告警 no edition delta
+  - layer: default
+    path: agent_matrix/AGENTS.default.md
+    required: true
+  - layer: roles
+    path: agent_matrix/roles/*.yaml
+    required: true
+  - layer: prompts
+    path: agent_matrix/prompts/*
+    required: true
+  - layer: fact
+    path: FACT.md
+    required: true
+    note: 本实例唯一事实源，先读；每条约束须能指向其条目
+  - layer: governance
+    path: GOVERNANCE.md
+    required: true
+    clauses: 治理头 / 版本 / 失效 / 校验 / 变更流程 / 分层优先级
+  - layer: hard_boundaries
+    path: 00-全局硬边界.md
+    required: true
+    clauses: HB-01..HB-13
+    note: §7 为全册唯一失败码注册表
+  - layer: user
+    path: USER.md
+    required: true
+  - layer: soul
+    path: SOUL.md
+    required: true
+  - layer: tone
+    path: TONE.md
+    required: true
+  - layer: tools
+    path: TOOLS.md
+    required: true
+  - layer: memory
+    path: MEMORY.md
+    required: true
+  - layer: answer_contract
+    path: answer-contract.md
+    required: true
+    inject: L2
+    merge_with: agent_matrix/prompts/global_rule.md
+    applier: deploy/apply_instance_rules.py
+
+business_rules:
+  inject_order:
+    - 00-全局硬边界.md
+    - 08-用户与授权规约.md
+    - 02-订阅授权规约.md
+    - 03-客服支持规约.md
+    - 04-行业资讯规约.md
+    - 12-安全与隐私同意.md
+    - 09-质量门禁与评测.md
+
+clause_prefixes:
+  HB: 00-全局硬边界.md
+  AQ: answer-contract.md
+  PRIV: 12-安全与隐私同意.md
+  SEC: 12-安全与隐私同意.md
+  IP: 12-安全与隐私同意.md
+
+roles:
+  registry: FACT.md
+  pool: agent_matrix/roles/*
+  pool_size: 14
+  note: 角色清单以生产库为准（14 个全 active），AGENT_REGISTRY.md 已废止
+
+gates:
+  quality: 09-质量门禁与评测.md
+  evals: 09-质量门禁与评测.md
+  failure_semantics: 00-全局硬边界.md#7
+  verify: scripts/verify-specs.mjs
+  human_only: [publish, version_restore, deploy, rollback]
+
+markers:
+  needs_confirmation: 缺业务确认
+  unavailable: 数据缺失，必须带 reason
+  demo: 示意数据
+  example_not_fact: 示例非事实
+  terminal_states: [completed, failed, blocked]

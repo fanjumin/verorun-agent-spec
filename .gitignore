@@ -1,0 +1,7 @@
+# 装配脚本的运行期产物（改前备份），不入库
+deploy/backup/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
