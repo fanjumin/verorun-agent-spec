@@ -1,5 +1,41 @@
 # CHANGELOG
 
+> 3.3.0 起目录重排：本文件历史条目中的旧文件名为当时真实路径，不再对应现在的文件。对照关系见 3.3.0 条目。
+
+## 3.4.0 — 2026-11-29
+
+- **新增 M8 禁用话术门禁**：`scripts/verify-specs.mjs` 增加 `BANNED` 数组，对外宣传语出现在任何 `.md` 即校验失败（`BANNED_PHRASE`）。首条为首页标语，已做反向测试确认可拦截。
+- 清除该标语全部记录：`tarka.cn/MEMORY.md` 删除整条"线上定位"话术；`tarka.cn/FACT.md` §2 首页标题改为"含对外宣传语，按 D-8 待整改（本册不转录）"，不再转录原文。
+- `FACT.md` §7 新增 D-8，记录该标语为已知缺陷，指向整改。记录缺陷用编号，不复述原文。
+- `GOVERNANCE.md` 校验项扩至 M1~M8，并修正 M1/M5 的过期描述（M1 实为全册 `.md`，M5 码表已在 `00` §7）。
+- `GOVERNANCE.md` 1.1.0、`tarka.cn/README.md` 3.2.0；校验 8/8 通过。
+
+## 3.3.0 — 2026-11-29
+
+- **目录重排，废除文件名后缀式实例隔离。** 桌面端全部移入 `desktop/`，网站端全部留在 `tarka.cn/`；同名文件靠目录区分，不再有 `X.md` + `X.DESKTOP.md` 配对。
+- 移动与改名（git mv，历史保留）：
+  - `USER/SOUL/TONE/TOOLS/MEMORY/ONBOARDING.DESKTOP.md` → `desktop/` 并去后缀
+  - `AGENT_REGISTRY.DESKTOP.md` → `desktop/AGENT_REGISTRY.md`
+  - `TARKA_DESKTOP.PROJECT.md` → `desktop/PROJECT.md`；`TARKA_DESKTOP_BASELINE.md` → `desktop/BASELINE.md`
+  - `agents/AGENT_DESKTOP_*.md` → `desktop/agents/<slug>.md`
+  - `contracts/TARKA_DESKTOP_{CONTRACT,RESEARCH_FLOW}.md` → `desktop/contracts/{CONTRACT,RESEARCH_FLOW}.md`
+  - `operations/DESKTOP_RUNBOOK.md` → `desktop/operations/RUNBOOK.md`；`quality/DESKTOP_*.md` → `desktop/quality/`
+  - 根目录 `USER/SOUL/TONE/TOOLS/MEMORY.md`（原为网站端）→ `tarka.cn/`
+- 根目录只保留 `README.md`、`CHANGELOG.md`、`TEMPLATE.md`，不再是任何实例的存放处。
+- 新增 `TEMPLATE.md`：全仓库唯一模板，定义实例目录形态、必需文件、每份的必填段落、可选目录的启用条件、校验项与新增实例步骤。实例照它写，不复制。
+- 修正全部相对引用：子目录内指上级目录改为 `../`，桌面端 12 个文件的旧名引用已批量收敛；悬空引用归零。
+- `desktop/PROJECT.md` 去除对已删 `plans/TARKA_DESKTOP_PLAN.md` 的两处引用。
+- 校验：`node tarka.cn/scripts/verify-specs.mjs` 7/7 通过。
+
+## 3.2.0 — 2026-11-29
+
+- 清理网站端与生产实例背离的约规：删除 `01-能力展示`、`05-内容与页面`、`06-输出与证据`、`07-人格与语气`、`10-可访问性`、`11-SEO` 六份，删除原因见 `tarka.cn/README.md` §8。
+- 删除派生文档：`AGENT_REGISTRY.md`（主张 6 角色，生产库 14 个全 active）、`MULTI_FORM_MATRIX.md` 与 `TARKA_WEBSITE.PROJECT.md`（`official` 假设，实际 `VR_EDITION=tarka`）、`BOUNDARY_CORRECTION.md`（非约规）。
+- 删除网站端旧章程与脚手架：`agents/AGENT_{MASTER,BUILDER,CONTENT,MEDIA,VERIFIER,SERVICE,BUSINESS,FINANCE,OPS}.md`、`contracts/SITE_BUILDER_CONTRACT.md`、`contracts/TARKA_WEBSITE_BRIEF.md`、`quality/{EVALS,QUALITY_GATES}.md`、`operations/RUNBOOK.md`、`templates/`、`plans/`、`prototypes/`、`data/`、`workflows/`。
+- 失败码注册表从已删的 `06` 迁至 `00-全局硬边界` §7；`scripts/verify-specs.mjs` M5 改从 `00` 读取；HB-01…HB-13 编号与码集合不变。
+- 网站册由 13 份收缩为 7 份 + 治理；桌面册 20 份保持不变。
+- 校验：`node tarka.cn/scripts/verify-specs.mjs` 7/7 通过。
+
 ## 3.1.0 — 2026-11-28
 
 - 明确产品为**单用户本机桌面应用，不是多租户平台**；无需注册或登录 `tarka.cn` / `agent.tarka.cn`。区分本机核心认证与网站账号，可选中继不承载网站登录或偏好同步。
