@@ -23,7 +23,7 @@
 
 环境变量（与 deploy/scripts/render_agents_md.py 同口径）：
   PG_HOST PG_PORT PG_DB PG_USER PG_PASSWORD
-  VR_CORE_REPO   核心仓根目录，默认 D:/Sites/VeroRun（可用 --core 覆盖）
+  VR_CORE_REPO   核心仓根目录；未设置时按候选路径自动探测（可用 --core 覆盖）
 
 退出码：0 成功；2 输入缺失；3 拼接为空；4 数据库失败。
 """
@@ -35,6 +35,21 @@ SPEC_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SEP = '\n\n---\n\n'
 PUBLIC_RULES = os.path.join('agent_matrix', 'prompts', 'global_rule.md')
 INSTANCE_RULES = 'answer-contract.md'
+
+# 核心仓候选路径：按存在 global_rule.md 者自动探测，避免写死单一机器路径。
+CORE_CANDIDATES = [
+    r'D:/projects/verorun-code',
+    r'D:/Sites/VeroRun',
+]
+
+
+def resolve_core_root(explicit=None):
+    """显式 --core > VR_CORE_REPO > 候选中首个含 global_rule.md 者。"""
+    candidates = ([explicit] if explicit else []) + [os.environ.get('VR_CORE_REPO')] + CORE_CANDIDATES
+    for c in candidates:
+        if c and os.path.isfile(os.path.join(c, PUBLIC_RULES)):
+            return c
+    return explicit or os.environ.get('VR_CORE_REPO') or CORE_CANDIDATES[0]
 
 
 def build(core_root, instance):
@@ -141,7 +156,7 @@ def audit_role_pointers():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--instance', required=True, help='实例目录名：tarka.cn / desktop')
-    ap.add_argument('--core', default=os.environ.get('VR_CORE_REPO', r'D:/Sites/VeroRun'))
+    ap.add_argument('--core', default=None, help='核心仓根目录，默认自动探测')
     ap.add_argument('--dry-run', action='store_true', help='只拼接并打印摘要，不写库')
     ap.add_argument('--no-db', action='store_true', help='不写库，也不巡检')
     ap.add_argument('--no-audit', action='store_true', help='写库但不巡检角色指针')
@@ -152,7 +167,9 @@ def main():
         print('[apply] unknown instance: %s' % instance, file=sys.stderr)
         return 2
 
-    content, pub_len, ins_len = build(args.core, instance)
+    core_root = resolve_core_root(args.core)
+    print('[apply] core=%s' % core_root)
+    content, pub_len, ins_len = build(core_root, instance)
     if content is None:
         return 2
     if not content.strip():
