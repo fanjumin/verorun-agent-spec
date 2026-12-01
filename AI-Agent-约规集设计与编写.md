@@ -344,7 +344,7 @@ agent_prompts 中唯一的 rule/general 行（L2，追加到每个角色）
 
 | 实例 | 回答契约 | 接入状态 |
 |---|---|---|
-| `tarka.cn/` | AQ-01..15 | 已接入生产库 L2，合计 4573 字符；服务器 `.env` 的 `VR_INSTANCE_RULES` 指向该文件 |
+| `tarka.cn/` | AQ-01..15 | 已接入生产库 L2，按当前源文件装配 4584 字符（公共 3470 + 实例 1106）；服务器 `.env` 的 `VR_INSTANCE_RULES` 指向该文件 |
 | `desktop/` | AN-01..16 | 未接入生产库，按本地装配（3470 + 1639 = 5117 字符） |
 
 其余文件（含各实例 `_manifest.yaml`）是装配说明与核对依据，不直接注入运行时。
@@ -448,6 +448,6 @@ agent_prompts 中唯一的 rule/general 行（L2，追加到每个角色）
 - [ ] `scripts/verify-*.mjs` 覆盖 M1~M8 并跑绿。
 - [ ] 回答契约前缀已在 `_manifest.yaml` 登记，能力清单指向 `FACT.md`。
 - [ ] `_manifest.yaml` 的所有 `path` 引用存在，注入顺序与实例 README 一致。
-- [ ] 装配脚本 dry-run 通过；实际接入时字符数与 README 记录一致。
+- [ ] 装配脚本 dry-run 通过；README 只记「公共 + 实例」的构成口径，不记固定字符数（源文件一改就会漂移）。
 - [ ] 根 `README.md` 实例表与运行时接入点均已登记。
 - [ ] 变更按 §6.4 顺序执行，放宽判据已升 MAJOR。
