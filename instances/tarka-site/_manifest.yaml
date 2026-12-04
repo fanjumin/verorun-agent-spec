@@ -91,10 +91,11 @@ clause_prefixes:
   IP: 12-安全与隐私同意.md
 
 roles:
-  registry: FACT.md
+  registry: agent_matrix
   pool: agent_matrix/roles/*
-  pool_size: 14
-  note: 角色清单以生产库为准（14 个全 active），AGENT_REGISTRY.md 已废止
+  pool_size: 15
+  pool_size_asof: 2026-12-01
+  note: 数量以生产库 agent_matrix(is_active) 为准，pool_size 仅为采集时点快照；AGENT_REGISTRY.md 已废止
 
 gates:
   quality: 09-质量门禁与评测.md

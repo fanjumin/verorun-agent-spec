@@ -59,7 +59,7 @@ slug 一旦定下不再改：它既是 `instances/` 下的目录名，也是 `--
 agent_prompts 中唯一的 rule/general 行（L2，追加到每个角色）
 ```
 
-- `instances/tarka-site/answer-contract.md`（AQ-01..15）已接入 tarka.cn 生产库。
+- `instances/tarka-site/answer-contract.md`（AQ-01..15）已接入 tarka.cn 生产库。L2 = 核心仓 `global_rule.md` + 本实例段，字符数随两份源文件版本变化，**不记固定值**。
 - `instances/tarka-desktop/answer-contract.md`（AN-01..16）未接入，桌面端按本地装配。
 - 服务器 `.env` 的 `VR_INSTANCE_RULES` 指向 `instances/tarka-site/answer-contract.md`，`seed_prompts.py`
   在重写 L2 时会自动拼接，因此 admin 重启不会冲掉实例段。
