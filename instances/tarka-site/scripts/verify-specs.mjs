@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * tarka.cn 规约集机械校验
+ * 实例约规集机械校验（当前实例：tarka-site / 域名 tarka.cn）
  * 对应 GOVERNANCE.md §6 的 M1~M7，只管一致性，不管语义正确性。
  *
- * 用法：node scripts/verify-specs.mjs [--json]
+ * 用法：node instances/tarka-site/scripts/verify-specs.mjs [--json]
+ * 根目录取脚本自身所在目录的上一级，与本实例的 slug、域名无关；整目录搬家无需改本文件。
  * 退出码：0 全通过；1 存在失败项
  */
 

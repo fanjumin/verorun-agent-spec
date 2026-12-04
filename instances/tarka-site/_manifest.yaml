@@ -1,5 +1,5 @@
 # 机器加载清单。非人读文档：运行时按此顺序装配，不做叙述性说明。
-# 2026-11-30 重组后落位：目录名 tarka.cn/（原 塔卡投研官网/）。
+# 2026-12-04 落位：目录名 instances/tarka-site/（slug 寻址；域名 tarka.cn 属实例事实，见 FACT.md §1）。
 instance: tarka-site
 edition: official
 context: site
@@ -17,7 +17,7 @@ scope:
     - 客户 PII
     - 收益承诺与业绩数据
 
-# 阅读顺序与 tarka.cn/README.md §2 一致：先事实册，再治理，再硬边界，
+# 阅读顺序与本目录 README.md §2 一致：先事实册，再治理，再硬边界，
 # 然后分业务、分技术面，最后读门禁。
 runtime_chain:
   - layer: L1

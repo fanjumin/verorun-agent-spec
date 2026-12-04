@@ -1,6 +1,6 @@
 # USER.md — 塔卡投研桌面版 · 用户身份与授权
 
-> 按仓库 `agent_matrix/USER.default.md` 的真实 schema 编写，模式对齐 `../tarka.cn/USER.md`。
+> 按仓库 `agent_matrix/USER.default.md` 的真实 schema 编写，模式对齐 `../tarka-site/USER.md`。
 > 本文件定义"Agent 在为谁工作"；安全政策见 L1 / L2 / `PROJECT.md`。
 
 ```yaml

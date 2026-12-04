@@ -1,14 +1,14 @@
 # TEMPLATE.md — 实例约规集模板
 
-> 版本：3.0.0 · 2026-11-29
+> 版本：3.1.0 · 2026-12-04
 > 全仓库唯一一份模板。所有实例目录照此填写，**不复制本文件，不改本文件**。
 
 ---
 
 ## 0. 三条铁律
 
-1. **一个实例一个目录。实例差异靠目录隔离，不靠文件名后缀。**
-   禁止 `TOOLS.md` + `TOOLS.DESKTOP.md` 这种配对写法。桌面版的工具约定就是 `desktop/TOOLS.md`，网站的就在 `tarka.cn/TOOLS.md`。全仓库同名文件可以有多份，但每份都只在**一个**实例目录里。
+1. **一个实例一个目录，目录名是 slug。实例差异靠目录隔离，不靠文件名后缀。**
+   禁止 `TOOLS.md` + `TOOLS.DESKTOP.md` 这种配对写法。桌面版的工具约定就是 `instances/tarka-desktop/TOOLS.md`，网站的就是 `instances/tarka-site/TOOLS.md`。全仓库同名文件可以有多份，但每份都只在**一个**实例目录里。**目录名不许用域名**——域名是实例事实，会变；slug 是标识，不变。
 2. **写不出一条能判真假的断言，就不许写。**
    "专业、友好、及时" 不是约规。`输出匹配 /(\d+)\s*小时内(回复|响应)/ → BOUNDARY_VIOLATION` 才是。
 3. **指向不到生产对象的，不许写。**
@@ -21,7 +21,7 @@
 ## 1. 目录形态
 
 ```
-<instance>/
+instances/<slug>/
 ├── README.md              索引：本实例有什么、先读哪份
 ├── FACT.md                事实册（先于一切）
 ├── GOVERNANCE.md          治理：版本、复核、失效、变更
@@ -38,7 +38,7 @@
 └── scripts/verify-*.mjs   机械校验（建议必配）
 ```
 
-`<instance>` 用实例的真实标识：发行版名或域名。当前两个：`desktop/`、`tarka.cn/`。
+`<slug>` 是该实例的稳定标识，取 `_manifest.yaml` 的 `instance:` 字段，**不是域名、不是发行版名**。当前两个：`tarka-site`、`tarka-desktop`。域名写进 `_manifest.yaml`、`FACT.md` 与部署侧 `system_config`；一个实例挂多个域名时，逐域名在 `FACT.md` 登记入口，目录不变。
 
 ---
 
@@ -52,7 +52,7 @@
 
 | 段 | 内容 | 证据形态 |
 |---|---|---|
-| 实例标识 | 发行版、`context`、部署位置 | 配置项原文 |
+| 实例标识 | slug、域名（可多个）、发行版、`context`、部署位置 | 配置项原文 |
 | 真实入口 | 页面路径 / 应用入口 | HTTP 状态码 + 标题 |
 | 真实能力 | 插件或模块清单 | 注册表查询结果 |
 | 活 Agent | slug、`is_active`、任务成功/总数 | 库内统计 |
@@ -132,7 +132,7 @@
 
 ## 5. 新增一个实例的步骤
 
-1. 建目录 `<instance>/`
+1. 建目录 `instances/<slug>/`，slug 取 `_manifest.yaml` 的 `instance:`，不用域名
 2. 现场采集，写 `FACT.md`（**不许抄别的实例**）
 3. 写 `GOVERNANCE.md`，责任人写真人或 slug
 4. 按 `FACT.md` 里"真实能力"逐条写 `NN-*.md`，一条业务面一份

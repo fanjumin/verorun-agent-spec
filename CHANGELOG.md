@@ -2,6 +2,15 @@
 
 > 3.3.0 起目录重排：本文件历史条目中的旧文件名为当时真实路径，不再对应现在的文件。对照关系见 3.3.0 条目。
 
+## 3.6.0 — 2026-12-04
+
+- **实例改为 slug 寻址，域名退出目录结构。** 目录重排（`git mv`，历史保留）：`tarka.cn/` → `instances/tarka-site/`，`desktop/` → `instances/tarka-desktop/`。slug 取各实例 `_manifest.yaml` 的 `instance:` 字段；域名属实例事实，只写在 `_manifest.yaml` / `FACT.md` / 部署侧 `system_config`。换域名、加域名、一实例多域名都不改目录、不改脚本。
+- `deploy/apply_instance_rules.py`：`--instance` 由「仓库根下的目录名」改为「`instances/<slug>/`」，移除"目录名即实例名"的枚举式校验；新增 `--rules <answer-contract.md 路径>`，仓外实例不必建目录。旧布局目录若仍存在，按旧布局执行并告警一个过渡期。
+- `README.md` / `TEMPLATE.md` 改口径：新增「新增实例与换域名」对照表（新增实例建目录 / 换域名只改配置 / 仓外实例用 `--rules`），模板第 1 条铁律补"目录名不许用域名"，`FACT.md` 实例标识一栏补 slug 与多域名登记。
+- 修正 README 记错的 L2 字符数：`tarka-site` 实为 3470（公共）+ 1106（实例）+ 分隔符 = **4584**，原记 4573（对应 1095 字符的旧版契约）。生产库是否已同步该版本待复核。
+- `verify-specs.mjs` 仅改注释：根目录本就取 `import.meta.dirname` 上一级，与本实例 slug、域名无关，整目录搬家无需改脚本；迁移后 8/8 通过。
+- **部署侧待办**：服务器 `.env` 的 `VR_INSTANCE_RULES` 需由 `tarka.cn/answer-contract.md` 改为 `instances/tarka-site/answer-contract.md`，否则下次重启会跳过实例段（日志出现 `Skip instance overlay`）。
+
 ## 3.5.0 — 2026-11-30
 
 - **回答契约迁入实例目录，接入运行时 L2。** `tarka.cn/answer-contract.md`（AQ-01..15）与 `desktop/answer-contract.md`（AN-01..16）不再依赖核心仓 `global_rule.md`，实例文字留在本仓。

@@ -41,7 +41,7 @@
 | `TOOLS.md` | 环境与工具记录（不定义业务政策） |
 | `MEMORY.md` | 长期事实与禁止沉淀项 |
 
-这五份与 `desktop/` 下同名文件**互不相干**：同名不同目录，各服务自己的实例。曾经的后缀配对（`TOOLS.md` + `TOOLS.DESKTOP.md`）已废除。
+这五份与 `instances/tarka-desktop/` 下同名文件**互不相干**：同名不同目录，各服务自己的实例。曾经的后缀配对（`TOOLS.md` + `TOOLS.DESKTOP.md`）已废除。
 
 ## 3. 三类业务一句话
 

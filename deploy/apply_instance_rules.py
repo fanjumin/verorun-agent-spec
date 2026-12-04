@@ -5,21 +5,28 @@
 ----
 运行期 L2 只认 `agent_prompts` 中唯一一条 `prompt_type='rule' AND domain='general'`
 （受唯一索引 idx_ap_rule_general 约束）。核心仓的 `global_rule.md` 是公共部分，
-实例专属部分放在本仓 `<实例目录>/answer-contract.md`。本脚本负责把两者拼接后
+实例专属部分放在本仓 `instances/<slug>/answer-contract.md`。本脚本负责把两者拼接后
 写入那一行，使实例文字不必写进核心仓。
 
 拼接顺序：公共在前，实例在后（实例可覆盖公共的表述）。
 
-实例目录名（2026-11-30 重组后）：
-  tarka.cn   塔卡投研官网（VR_EDITION=tarka / official 档）
-  desktop    塔卡投研桌面（VR_EDITION=finance-desktop）
+实例标识
+--------
+实例一律按 **slug** 寻址，目录为 `instances/<slug>/`，slug 取该实例 `_manifest.yaml`
+的 `instance:` 字段。域名只是实例的事实内容，不参与寻址——换域名不需要改目录、
+不需要改脚本、不需要改本仓任何文件。
+
+现有 slug：
+  tarka-site       塔卡投研官网（VR_EDITION=tarka / official 档，域名 tarka.cn）
+  tarka-desktop    塔卡投研桌面（VR_EDITION=finance-desktop）
 
 用法
 ----
-  python deploy/apply_instance_rules.py --instance tarka.cn
-  python deploy/apply_instance_rules.py --instance desktop
-  python deploy/apply_instance_rules.py --instance desktop --dry-run
-  python deploy/apply_instance_rules.py --instance desktop --no-db
+  python deploy/apply_instance_rules.py --instance tarka-site
+  python deploy/apply_instance_rules.py --instance tarka-desktop
+  python deploy/apply_instance_rules.py --instance tarka-desktop --dry-run
+  python deploy/apply_instance_rules.py --instance tarka-desktop --no-db
+  python deploy/apply_instance_rules.py --rules /任意/路径/answer-contract.md   # 仓外实例
 
 环境变量（与 deploy/scripts/render_agents_md.py 同口径）：
   PG_HOST PG_PORT PG_DB PG_USER PG_PASSWORD
@@ -35,12 +42,40 @@ SPEC_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SEP = '\n\n---\n\n'
 PUBLIC_RULES = os.path.join('agent_matrix', 'prompts', 'global_rule.md')
 INSTANCE_RULES = 'answer-contract.md'
+INSTANCES_DIR = 'instances'
 
 
-def build(core_root, instance):
+def resolve_instance(name):
+    """slug → 实例目录。
+
+    返回 (实例目录, 提示语或 None, 错误或 None)。查找顺序：
+      1. instances/<slug>/           ← 唯一正式布局
+      2. <slug>/                     ← 2026-12-04 之前的旧布局，兼容一个过渡期
+    """
+    slug = (name or '').strip().strip('/\\')
+    if not slug:
+        return None, None, 'empty instance name'
+    current = os.path.join(SPEC_ROOT, INSTANCES_DIR, slug)
+    if os.path.isdir(current):
+        return current, None, None
+    legacy = os.path.join(SPEC_ROOT, slug)
+    if os.path.isdir(legacy):
+        return legacy, ('旧布局 %s/ 已废弃，请改用 instances/%s/（本次按旧布局执行）'
+                        % (slug, slug)), None
+    return None, None, 'unknown instance: %s（应为 instances/<slug>/）' % slug
+
+
+def resolve_rules_path(rules):
+    """仓外实例：直接给 answer-contract.md 的绝对或相对路径。"""
+    path = os.path.abspath(rules)
+    if not os.path.isfile(path):
+        return None, 'rules file not found: %s' % path
+    return path, None
+
+
+def build(core_root, ins_path):
     """返回 (拼接内容, 公共段长度, 实例段长度)；输入缺失返回 (None, 0, 0)。"""
     pub_path = os.path.join(core_root, PUBLIC_RULES)
-    ins_path = os.path.join(SPEC_ROOT, instance, INSTANCE_RULES)
     missing = [p for p in (pub_path, ins_path) if not os.path.isfile(p)]
     if missing:
         for p in missing:
@@ -140,31 +175,48 @@ def audit_role_pointers():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--instance', required=True, help='实例目录名：tarka.cn / desktop')
+    ap.add_argument('--instance', help='实例 slug，对应 instances/<slug>/（与 --rules 二选一）')
+    ap.add_argument('--rules', help='仓外实例：answer-contract.md 的路径（与 --instance 二选一）')
     ap.add_argument('--core', default=os.environ.get('VR_CORE_REPO', r'D:/Sites/VeroRun'))
     ap.add_argument('--dry-run', action='store_true', help='只拼接并打印摘要，不写库')
     ap.add_argument('--no-db', action='store_true', help='不写库，也不巡检')
     ap.add_argument('--no-audit', action='store_true', help='写库但不巡检角色指针')
     args = ap.parse_args()
 
-    instance = args.instance.strip().strip('/\\')
-    if not os.path.isdir(os.path.join(SPEC_ROOT, instance)):
-        print('[apply] unknown instance: %s' % instance, file=sys.stderr)
+    if bool(args.instance) == bool(args.rules):
+        print('[apply] 需要且只能给一个：--instance <slug> 或 --rules <path>', file=sys.stderr)
         return 2
 
-    content, pub_len, ins_len = build(args.core, instance)
+    if args.rules:
+        ins_path, err = resolve_rules_path(args.rules)
+        if err:
+            print('[apply] %s' % err, file=sys.stderr)
+            return 2
+        label = os.path.splitext(os.path.basename(os.path.dirname(ins_path)))[0] or 'external'
+    else:
+        ins_dir, notice, err = resolve_instance(args.instance)
+        if err:
+            print('[apply] %s' % err, file=sys.stderr)
+            return 2
+        if notice:
+            print('[apply] WARN %s' % notice, file=sys.stderr)
+        ins_path = os.path.join(ins_dir, INSTANCE_RULES)
+        label = args.instance.strip().strip('/\\')
+
+    content, pub_len, ins_len = build(args.core, ins_path)
     if content is None:
         return 2
     if not content.strip():
         return 3
 
     print('[apply] instance=%s  public=%d chars  instance=%d chars  total=%d chars'
-          % (instance, pub_len, ins_len, len(content)))
+          % (label, pub_len, ins_len, len(content)))
+    print('[apply] rules=%s' % ins_path)
     if args.dry_run or args.no_db:
         print('[apply] dry-run: 未写库')
         return 0
 
-    rc = sync_db(content, instance, backup_dir=os.path.join(SPEC_ROOT, 'deploy', 'backup'))
+    rc = sync_db(content, label, backup_dir=os.path.join(SPEC_ROOT, 'deploy', 'backup'))
     if rc == 0 and not args.no_audit:
         audit_role_pointers()
     return rc
