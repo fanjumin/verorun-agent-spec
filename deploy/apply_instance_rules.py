@@ -10,6 +10,12 @@
 
 拼接顺序：公共在前，实例在后（实例可覆盖公共的表述）。
 
+自 2026-12-05 起，实例段由两部分组成，顺序为：
+  公共规则 global_rule.md  →  实例宪法 instances/<slug>/NN-*.md（按编号）  →  回答契约 answer-contract.md
+2026-12-04 核心仓删掉 agent_matrix/editions/tarka.AGENTS.md 后，站点宪法只存在于本仓，
+render_agents_md.py 不再可能把它写进 rule/general，故由本脚本补上这段通道。
+不需要时加 --no-constitution。
+
 实例标识
 --------
 实例一律按 **slug** 寻址，目录为 `instances/<slug>/`，slug 取该实例 `_manifest.yaml`
@@ -43,6 +49,11 @@ SEP = '\n\n---\n\n'
 PUBLIC_RULES = os.path.join('agent_matrix', 'prompts', 'global_rule.md')
 INSTANCE_RULES = 'answer-contract.md'
 INSTANCES_DIR = 'instances'
+# 实例宪法：instances/<slug>/ 下形如 00-全局硬边界.md / 02-订阅授权规约.md 的编号文档。
+# 2026-12-04 核心仓把实例宪法迁出（删 agent_matrix/editions/tarka.AGENTS.md）后，
+# render_agents_md.py 只认核心仓的 editions/<EDITION>.AGENTS.md，这些条款失去了
+# 运行期通道 —— 本脚本按编号顺序把它们拼进同一条 rule/general，补回这条通道。
+CONSTITUTION_GLOB = '[0-9][0-9]-*.md'
 
 # 核心仓候选路径：按存在 global_rule.md 者自动探测，避免写死单一机器路径。
 CORE_CANDIDATES = [
@@ -88,8 +99,25 @@ def resolve_rules_path(rules):
     return path, None
 
 
-def build(core_root, ins_path):
-    """返回 (拼接内容, 公共段长度, 实例段长度)；输入缺失返回 (None, 0, 0)。"""
+def instance_constitution(ins_dir):
+    """实例目录下的编号宪法文件（00-/02-/03-… ），按文件名升序。
+
+    只认 NN-*.md：FACT.md / GOVERNANCE.md / MEMORY.md / AUDIT-*.md 是事实册与治理记录，
+    不是对模型的行为约束，拼进全局规则只会稀释 prompt。
+    """
+    if not ins_dir or not os.path.isdir(ins_dir):
+        return []
+    import fnmatch
+    names = sorted(n for n in os.listdir(ins_dir)
+                   if fnmatch.fnmatch(n, CONSTITUTION_GLOB))
+    return [os.path.join(ins_dir, n) for n in names]
+
+
+def build(core_root, ins_path, extras=()):
+    """返回 (拼接内容, 公共段长度, 实例段长度)；输入缺失返回 (None, 0, 0)。
+
+    顺序：公共规则 → 实例宪法（编号序）→ 实例回答契约（契约最后，可覆盖前面表述）。
+    """
     pub_path = os.path.join(core_root, PUBLIC_RULES)
     missing = [p for p in (pub_path, ins_path) if not os.path.isfile(p)]
     if missing:
@@ -100,10 +128,20 @@ def build(core_root, ins_path):
         pub = f.read().strip()
     with open(ins_path, encoding='utf-8') as f:
         ins = f.read().strip()
-    if not pub and not ins:
-        print('[apply] both parts empty, refuse to write', file=sys.stderr)
+    const_parts = []
+    for p in extras:
+        if not os.path.isfile(p):
+            print('[apply] missing constitution: %s' % p, file=sys.stderr)
+            continue
+        with open(p, encoding='utf-8') as f:
+            body = f.read().strip()
+        if body:
+            const_parts.append(body)
+    const = SEP.join(const_parts)
+    if not pub and not ins and not const:
+        print('[apply] all parts empty, refuse to write', file=sys.stderr)
         return None, 0, 0
-    return SEP.join(p for p in (pub, ins) if p) + '\n', len(pub), len(ins)
+    return SEP.join(p for p in (pub, const, ins) if p) + '\n', len(pub), len(const) + len(ins)
 
 
 def connect():
@@ -196,6 +234,8 @@ def main():
     ap.add_argument('--dry-run', action='store_true', help='只拼接并打印摘要，不写库')
     ap.add_argument('--no-db', action='store_true', help='不写库，也不巡检')
     ap.add_argument('--no-audit', action='store_true', help='写库但不巡检角色指针')
+    ap.add_argument('--no-constitution', action='store_true',
+                    help='不拼实例编号宪法（00-/02-… ），只拼公共规则 + 回答契约')
     args = ap.parse_args()
 
     if bool(args.instance) == bool(args.rules):
@@ -208,6 +248,7 @@ def main():
             print('[apply] %s' % err, file=sys.stderr)
             return 2
         label = os.path.splitext(os.path.basename(os.path.dirname(ins_path)))[0] or 'external'
+        extras = []
     else:
         ins_dir, notice, err = resolve_instance(args.instance)
         if err:
@@ -217,10 +258,14 @@ def main():
             print('[apply] WARN %s' % notice, file=sys.stderr)
         ins_path = os.path.join(ins_dir, INSTANCE_RULES)
         label = args.instance.strip().strip('/\\')
+        extras = [] if args.no_constitution else instance_constitution(ins_dir)
 
     core_root = resolve_core_root(args.core)
     print('[apply] core=%s' % core_root)
-    content, pub_len, ins_len = build(core_root, ins_path)
+    if extras:
+        print('[apply] constitution: %d 份（%s）'
+              % (len(extras), ', '.join(os.path.basename(p) for p in extras)))
+    content, pub_len, ins_len = build(core_root, ins_path, extras)
     if content is None:
         return 2
     if not content.strip():
