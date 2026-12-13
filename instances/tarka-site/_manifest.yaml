@@ -28,7 +28,7 @@ runtime_chain:
     path: instances/tarka-site/SITE_CONSTITUTION.md
     required: true
     clauses: TKA-01..TKA-10 / SITE-01..SITE-06 / CNT-01..CNT-06 / CS-01..CS-06 / MED-01..MED-03 / OFF-01..OFF-03 / WH-21 / §11..§13
-    note: 2026-12-13 核实——服务器 agent_matrix/editions/tarka.AGENTS.md 确实存在并由 seed_prompts._constitution_layers() 读取（VR_EDITION=tarka）。本文件是该运行时文件的唯一真源，部署即覆盖，改后须重跑 seed 才进 DB。
+    note: 2026-12-13 核实——服务器 agent_matrix/editions/tarka.AGENTS.md 确实存在并由 seed_prompts._constitution_layers() 读取（VR_EDITION=tarka）。本文件是该运行时文件的唯一真源，部署即覆盖，改后须重跑 seed 才进 DB。附录 A 自 1.4.0 起只留索引，条款原文在 06-角色红线.md，不进注入链。
   - layer: default
     path: agent_matrix/AGENTS.default.md
     required: true
@@ -99,6 +99,16 @@ clause_prefixes:
   MED: SITE_CONSTITUTION.md
   OFF: SITE_CONSTITUTION.md
   WH: SITE_CONSTITUTION.md
+  # 角色级详版（TKA-07..10 / SITE-01..06 / CNT-01..06 / OPS / SRV / TR / VER）原文在下面这份，不进注入链
+  OPS: 06-角色红线.md
+  SRV: 06-角色红线.md
+  TR: 06-角色红线.md
+  VER: 06-角色红线.md
+
+role_redlines:
+  path: 06-角色红线.md
+  injected: false
+  note: L2 附录 A 的展开版；改它不影响任何运行时注入，改 SITE_CONSTITUTION.md 才影响
 
 roles:
   registry: agent_matrix
