@@ -27,8 +27,8 @@ runtime_chain:
   - layer: L2
     path: instances/tarka-site/SITE_CONSTITUTION.md
     required: true
-    clauses: TKA-01..TKA-05 / SITE-01..SITE-05 / CNT-01..CNT-05
-    note: 2026-12-13 核对——agent_matrix/editions/ 下只有 finance-desktop 与 research-desktop，无 tarka.AGENTS.md；本实例以 SITE_CONSTITUTION.md 作为 L2 增量宪法落位。运行时是否真加载待验证。
+    clauses: TKA-01..TKA-10 / SITE-01..SITE-06 / CNT-01..CNT-06 / CS-01..CS-06 / MED-01..MED-03 / OFF-01..OFF-03 / WH-21 / §11..§13
+    note: 2026-12-13 核实——服务器 agent_matrix/editions/tarka.AGENTS.md 确实存在并由 seed_prompts._constitution_layers() 读取（VR_EDITION=tarka）。本文件是该运行时文件的唯一真源，部署即覆盖，改后须重跑 seed 才进 DB。
   - layer: default
     path: agent_matrix/AGENTS.default.md
     required: true
@@ -92,6 +92,13 @@ clause_prefixes:
   PRIV: 12-安全与隐私同意.md
   SEC: 12-安全与隐私同意.md
   IP: 12-安全与隐私同意.md
+  TKA: SITE_CONSTITUTION.md
+  SITE: SITE_CONSTITUTION.md
+  CNT: SITE_CONSTITUTION.md
+  CS: SITE_CONSTITUTION.md
+  MED: SITE_CONSTITUTION.md
+  OFF: SITE_CONSTITUTION.md
+  WH: SITE_CONSTITUTION.md
 
 roles:
   registry: agent_matrix
