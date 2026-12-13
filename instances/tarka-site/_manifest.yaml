@@ -1,7 +1,7 @@
 # 机器加载清单。非人读文档：运行时按此顺序装配，不做叙述性说明。
 # 2026-12-04 落位：目录名 instances/tarka-site/（slug 寻址；域名 tarka.cn 属实例事实，见 FACT.md §1）。
 instance: tarka-site
-edition: official
+edition: tarka
 context: site
 
 scope:
@@ -25,10 +25,10 @@ runtime_chain:
     required: true
     clauses: NT-01..NT-12
   - layer: L2
-    path: agent_matrix/editions/official.AGENTS.md
-    required: false
-    status: absent
-    note: official 档无 L2 文件，render_agents_md 走 kernel-only 并告警 no edition delta
+    path: instances/tarka-site/SITE_CONSTITUTION.md
+    required: true
+    clauses: TKA-01..TKA-05 / SITE-01..SITE-05 / CNT-01..CNT-05
+    note: 2026-12-13 核对——agent_matrix/editions/ 下只有 finance-desktop 与 research-desktop，无 tarka.AGENTS.md；本实例以 SITE_CONSTITUTION.md 作为 L2 增量宪法落位。运行时是否真加载待验证。
   - layer: default
     path: agent_matrix/AGENTS.default.md
     required: true
@@ -76,6 +76,7 @@ runtime_chain:
 business_rules:
   inject_order:
     - 00-全局硬边界.md
+    - 05-站点生成规约.md
     - 08-用户与授权规约.md
     - 02-订阅授权规约.md
     - 03-客服支持规约.md
@@ -85,6 +86,8 @@ business_rules:
 
 clause_prefixes:
   HB: 00-全局硬边界.md
+  SG: 05-站点生成规约.md
+  GEN: 00-全局硬边界.md
   AQ: answer-contract.md
   PRIV: 12-安全与隐私同意.md
   SEC: 12-安全与隐私同意.md
