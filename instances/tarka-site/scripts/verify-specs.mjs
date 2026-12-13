@@ -29,7 +29,9 @@ const specFiles = fs
   .filter((f) => /^\d{2}-[\s\S]*\.md$/.test(f))
   .sort();
 
-const allDocs = ['GOVERNANCE.md', ...specFiles].filter((f) =>
+// 治理头与一致性校验覆盖 L2 宪法本体。宪法不在 NN-*.md 命名里，
+// 但它是唯一进 agent_prompts 的实例文本，漏扫等于最该查的一份没查。
+const allDocs = ['GOVERNANCE.md', 'SITE_CONSTITUTION.md', ...specFiles].filter((f) =>
   fs.existsSync(path.join(ROOT, f))
 );
 
@@ -117,7 +119,8 @@ add('M5', uniqUnreg.length === 0,
 // ── M6 不可判定措辞 ────────────────────────────────────────
 const vagueHits = [];
 for (const f of allDocs) {
-  if (f === hbFile || f === 'GOVERNANCE.md') continue; // 这两份本身在定义或引述禁令
+  // 这三份本身在定义或引述禁令词，不作为违规样本
+  if (f === hbFile || f === 'GOVERNANCE.md' || f === 'SITE_CONSTITUTION.md') continue;
   const lines = read(f).split('\n');
   lines.forEach((line, i) => {
     for (const v of VAGUE) {
